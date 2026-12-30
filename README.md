@@ -84,7 +84,6 @@ flowchart TD
 | **Base de Datos** | MySQL 8.4 *(+ SQLite para dev local rápido)* | Persistencia de tickets, políticas RAG y registro de alertas |
 | **Automatización** | n8n | Orquestación de alertas críticas SLA e ingesta omnicanal |
 | **IA** | Google Gemini API (`gemini-3.5-flash-lite`) | Clasificación semántica, sentimiento y redacción con failover |
-| **Video** | Remotion 4 + TypeScript | Video explicativo animado en 1080p |
 | **Infraestructura** | Docker & Docker Compose, Nginx | Despliegue reproducible de todo el stack en un solo comando |
 
 ---
