@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/3cb9dc8c-b442-4832-a905-85f418a60f3a
+
 # KairoDesk
 
 **Plataforma inteligente de triage, SLA y automatización de consultas empresariales con Google Gemini, Mini-RAG, n8n, seguridad OWASP LLM01 y Human-in-the-Loop.**
