@@ -1,0 +1,235 @@
+{
+  "name": "SmartDesk AI - Alertas SLA y Escalamiento Automático",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "smartdesk-alert",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-1",
+      "name": "Webhook SmartDesk Ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "smartdesk-alert"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-high-priority",
+              "leftValue": "={{ $json.body.priority }}",
+              "rightValue": "Alta",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-angry-sentiment",
+              "leftValue": "={{ $json.body.sentiment }}",
+              "rightValue": "Enojo / Crítico",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "if-urgent-2",
+      "name": "¿Prioridad Alta o Cliente Crítico?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "alert-msg",
+              "name": "content",
+              "value": "=🚨 *ALERTA SLA SMARTDESK AI* 🚨\n*Ticket:* {{ $json.body.ticket_code }} ({{ $json.body.priority }})\n*Cliente:* {{ $json.body.customer_name }} ({{ $json.body.customer_email }})\n*Categoría:* {{ $json.body.category }} → {{ $json.body.department }}\n*Sentimiento:* {{ $json.body.sentiment }}\n*SLA:* {{ $json.body.sla_hours }}h\n*Resumen IA:* {{ $json.body.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "alert-text",
+              "name": "text",
+              "value": "=🚨 ALERTA SLA: {{ $json.body.ticket_code }} | {{ $json.body.category }} | {{ $json.body.sentiment }} | {{ $json.body.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-alert-3",
+      "name": "Formatear Alerta SLA",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [740, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-webhook-configured",
+              "leftValue": "={{ ($env.ALERT_DISCORD_OR_SLACK_WEBHOOK || '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-webhook-configured-3b",
+      "name": "¿Webhook Externo Configurado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [960, 180]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ALERT_DISCORD_OR_SLACK_WEBHOOK }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $json.content, text: $json.text }) }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "send-alert-4",
+      "name": "Enviar Alerta Slack / Discord",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 120],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'alert_dispatched', ticket_code: $('Webhook SmartDesk Ticket').item.json.body.ticket_code, escalated: true }) }}",
+        "options": {}
+      },
+      "id": "respond-urgent-5",
+      "name": "Responder Alerta Enviada",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1440, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'logged_normal', ticket_code: $json.body.ticket_code, escalated: false }) }}",
+        "options": {}
+      },
+      "id": "respond-normal-6",
+      "name": "Responder Flujo Normal",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [740, 420]
+    }
+  ],
+  "connections": {
+    "Webhook SmartDesk Ticket": {
+      "main": [
+        [
+          {
+            "node": "¿Prioridad Alta o Cliente Crítico?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Prioridad Alta o Cliente Crítico?": {
+      "main": [
+        [
+          {
+            "node": "Formatear Alerta SLA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Flujo Normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Alerta SLA": {
+      "main": [
+        [
+          {
+            "node": "¿Webhook Externo Configurado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Webhook Externo Configurado?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Alerta Slack / Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Alerta Enviada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Alerta Slack / Discord": {
+      "main": [
+        [
+          {
+            "node": "Responder Alerta Enviada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "smartdesk-v1",
+  "tags": [
+    {
+      "name": "SmartDesk AI"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "name": "SmartDesk AI - Ingesta Omnicanal (Email / Form -> FastAPI)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "smartdesk-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "intake-webhook-1",
+      "name": "Webhook Ingesta Externa",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 280],
+      "webhookId": "smartdesk-intake"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/tickets/webhook/ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customer_name: $json.body.customer_name || 'Cliente Web', customer_email: $json.body.customer_email || 'sin-email@ejemplo.com', subject: $json.body.subject || 'Consulta entrante', message: $json.body.message || '', channel: $json.body.channel || 'n8n Webhook' }) }}",
+        "options": {
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "send-to-fastapi-2",
+      "name": "Procesar con SmartDesk AI (FastAPI + Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [540, 280],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "respond-intake-3",
+      "name": "Devolver Ticket Enriquecido",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [840, 280]
+    }
+  ],
+  "connections": {
+    "Webhook Ingesta Externa": {
+      "main": [
+        [
+          {
+            "node": "Procesar con SmartDesk AI (FastAPI + Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procesar con SmartDesk AI (FastAPI + Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Devolver Ticket Enriquecido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "smartdesk-intake-v1"
+}
