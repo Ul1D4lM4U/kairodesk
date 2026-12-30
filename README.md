@@ -177,10 +177,3 @@ kairodesk/
 └── README.md
 ```
 
----
-
-## 🔐 Seguridad
-
-- Nunca subas `.env` a GitHub (ya está protegido en `.gitignore`).
-- Usá siempre `.env.example` como plantilla pública.
-- Configurá `ADMIN_API_KEY` en producción para proteger la edición de políticas RAG (`POST/DELETE /api/knowledge`).
